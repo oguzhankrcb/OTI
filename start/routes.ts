@@ -23,3 +23,7 @@ router
   })
   .prefix('/share')
   .use(throttle)
+
+// Burn receipt page (creator-only capability link, reveals no content).
+// Deliberately outside the throttled group so creators can poll the status.
+router.get('/receipt/:receiptId', [SharesController, 'receipt'])

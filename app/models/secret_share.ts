@@ -7,16 +7,22 @@ export default class SecretShare extends BaseModel {
   declare id: number
 
   @column()
-  declare encryptedText: string
+  declare encryptedText: string | null
 
   @column()
   declare accessId: string
+
+  @column()
+  declare receiptId: string | null
 
   @column()
   declare passwordHash: string | null
 
   @column.dateTime()
   declare expiresAt: DateTime
+
+  @column.dateTime()
+  declare viewedAt: DateTime | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -30,6 +36,7 @@ export default class SecretShare extends BaseModel {
     password?: string
   ): Promise<SecretShare> {
     const accessId = crypto.randomBytes(32).toString('hex')
+    const receiptId = crypto.randomBytes(32).toString('hex')
     const expiresAt = this.calculateExpirationTime(expiresIn)
 
     let passwordHash = null
@@ -40,6 +47,7 @@ export default class SecretShare extends BaseModel {
     const share = await this.create({
       encryptedText,
       accessId,
+      receiptId,
       passwordHash,
       expiresAt,
     })
@@ -51,7 +59,23 @@ export default class SecretShare extends BaseModel {
     return await this.query()
       .where('accessId', accessId)
       .where('expiresAt', '>', DateTime.now().toSQL())
+      .whereNull('viewedAt')
       .first()
+  }
+
+  public static async findByReceiptId(receiptId: string): Promise<SecretShare | null> {
+    return await this.query().where('receiptId', receiptId).first()
+  }
+
+  /**
+   * Destroy the ciphertext and record the view time. The row shell is kept
+   * until the original expiry so the burn receipt stays meaningful; the
+   * cleanup scheduler removes it afterwards.
+   */
+  public async markAsViewed(): Promise<void> {
+    this.encryptedText = null
+    this.viewedAt = DateTime.now()
+    await this.save()
   }
 
   public verifyPassword(password: string): boolean {

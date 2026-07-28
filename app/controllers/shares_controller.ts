@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import SecretShare from '#models/secret_share'
 import vine from '@vinejs/vine'
 import logger from '@adonisjs/core/services/logger'
+import { DateTime } from 'luxon'
 
 export default class SharesController {
   public async index({ view, request }: HttpContext) {
@@ -12,7 +13,7 @@ export default class SharesController {
 
   public async store({ request, response }: HttpContext) {
     const shareSchema = vine.object({
-      encryptedText: vine.string(),
+      encryptedText: vine.string().maxLength(1_000_000),
       expiration: vine.string().in(['5m', '1h', '1d', '7d']),
       password: vine.string().nullable(),
     })
@@ -30,6 +31,7 @@ export default class SharesController {
       return {
         success: true,
         accessId: share.accessId,
+        receiptId: share.receiptId,
         expiresAt: share.expiresAt,
       }
     } catch (error) {
@@ -54,6 +56,37 @@ export default class SharesController {
       accessId: id,
       csrfToken: request.csrfToken,
       hasPassword: !!share.passwordHash,
+      expiresAt: share.expiresAt.toISO(),
+    })
+  }
+
+  /**
+   * Burn receipt page: lets the creator check whether the share is still
+   * waiting, has been viewed, or is gone — without ever exposing content.
+   */
+  public async receipt({ params, view }: HttpContext) {
+    const { receiptId } = params
+
+    const share = await SecretShare.findByReceiptId(receiptId)
+
+    if (!share) {
+      return view.render('pages/receipt', { status: 'missing' })
+    }
+
+    if (share.viewedAt) {
+      return view.render('pages/receipt', {
+        status: 'viewed',
+        viewedAt: share.viewedAt.toFormat('MMM dd, yyyy HH:mm:ss'),
+      })
+    }
+
+    if (share.expiresAt < DateTime.now()) {
+      return view.render('pages/receipt', { status: 'expired' })
+    }
+
+    return view.render('pages/receipt', {
+      status: 'waiting',
+      expiresAt: share.expiresAt.toISO(),
     })
   }
 
@@ -93,7 +126,9 @@ export default class SharesController {
         encryptedText: share.encryptedText,
       }
 
-      await share.delete()
+      // Single-view: destroy the ciphertext immediately. The row shell stays
+      // until expiry so the burn receipt keeps working.
+      await share.markAsViewed()
 
       return result
     } catch (error) {
