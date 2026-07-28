@@ -6,11 +6,16 @@ OTI (One Time Information) is a modern web application designed for secure, one-
 
 ## ✨ Features
 
-- **🔒 Client-Side Encryption**: All encryption happens entirely in your browser - no passwords or unencrypted data are ever transmitted to the server
+- **🔒 Client-Side Hybrid Encryption**: All encryption happens entirely in your browser using AES-256-GCM with an RSA-wrapped key - no passwords or unencrypted data are ever transmitted to the server
+- **📎 Secure File Sharing**: Share `.txt` files up to 100 KB. Files are validated with a multi-layer client-side sanitizer (extension, MIME type, binary detection, strict UTF-8, control characters) and encrypted in your browser — the server never sees the raw file
+- **🔥 Burn Receipts**: Get a second private link when creating a share to check whether the recipient has read the message — without ever exposing its content
+- **🛡️ View Confirmation**: Messages are never burned automatically. An explicit click is required to decrypt, protecting secrets from link-preview crawlers and accidental opens
+- **⏲️ Self-Destruct Countdown**: See exactly how much time is left before a message destroys itself, live on the decrypt and receipt pages
+- **📱 QR Code Sharing**: Instantly share the one-time link to mobile devices via a generated QR code
 - **⏳ Self-Destruct**: Shares automatically disappear after a specified time (5 minutes, 1 hour, 1 day, or 7 days)
 - **🔑 Password Protection**: Add an extra layer of security with password protection
 - **💨 Compression**: Private keys are compressed for shorter URLs and improved user experience
-- **👁️ Single View**: Each share can only be viewed once and is automatically deleted afterward
+- **👁️ Single View**: Each share can only be viewed once - the encrypted copy is permanently destroyed the moment it is read
 - **🧹 Automatic Cleanup**: Scheduled tasks automatically remove expired shares from the database
 - **🛡️ Rate Limiting**: Protects against abuse by limiting request rates using Redis
 - **📦 Modern Asset Building**: Uses Vite for optimized frontend assets bundling
@@ -34,8 +39,8 @@ OTI/
 │   ├── css/                  # CSS styles
 │   ├── js/                   # Client-side JavaScript
 │   │   ├── app.js           # Main JavaScript entry point
-│   │   ├── encryption.js    # Client-side encryption utilities
-│   │   └── helpers/         # Helper utilities
+│   │   ├── encryption.js    # Hybrid AES-256-GCM + RSA encryption utilities
+│   │   └── file_sanitizer.js # Client-side .txt file validation
 │   └── views/                # Edge template files
 ├── tests/                    # Test files
 ├── vite.config.ts            # Vite configuration
@@ -45,8 +50,9 @@ OTI/
 ## 🛠️ Technologies
 
 - **Backend**: [AdonisJS](https://adonisjs.com/) - TypeScript-based Node.js web framework
-- **Client-Side Encryption**: [JSEncrypt](https://github.com/travist/jsencrypt) - RSA encryption/decryption in the browser
+- **Client-Side Encryption**: [WebCrypto AES-256-GCM](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto) for payloads + [JSEncrypt](https://github.com/travist/jsencrypt) for RSA key wrapping in the browser
 - **Compression**: [Pako](https://github.com/nodeca/pako) - zlib port for compression/decompression
+- **QR Codes**: [qrcode](https://github.com/soldair/node-qrcode) - QR code generation in the browser
 - **Database**: MySQL/SQLite/PostgreSQL
 - **Frontend**: HTML, CSS, JavaScript
 - **Asset Building**: [Vite](https://vitejs.dev/) - Next generation frontend tooling
@@ -57,20 +63,22 @@ OTI/
 
 ## 🔒 Client-Side Encryption Architecture
 
-OTI uses a client-side encryption architecture to ensure maximum security:
+OTI uses a client-side hybrid encryption architecture to ensure maximum security:
 
 - RSA key pair generation happens directly in the user's browser
-- Data is encrypted before transmission to the server
+- The secret is encrypted with a random AES-256-GCM key (WebCrypto), so there is no message size limit imposed by RSA
+- The AES key is wrapped with the RSA public key; only the wrapped key and ciphertext are sent to the server
 - The server never has access to unencrypted data or private keys
 - Private keys are compressed to create shorter, more user-friendly URLs
 - Decryption also happens entirely in the client browser
+- Payloads created by older versions (raw RSA) can still be decrypted
 
 ```javascript
-// Example of client-side encryption
-const encrypted = Encryption.encrypt(secretText, publicKey);
+// Example of client-side encryption (content envelope: { t: 'text' | 'file', n: name, c: content })
+const encrypted = await Encryption.encrypt({ t: 'text', n: null, c: secretText }, publicKey)
 
 // Client-side decryption
-const decrypted = Encryption.decrypt(encryptedText, privateKey);
+const decrypted = await Encryption.decrypt(encryptedText, privateKey)
 ```
 
 ## 🛡️ Rate Limiting
@@ -99,18 +107,18 @@ OTI implements a job scheduler to handle background tasks like cleaning up expir
 
 - **Scheduled Tasks**: Cron-based scheduling for automated maintenance tasks
 - **Task isolation**: Each task is encapsulated in its own class with a defined schedule and handler
-- **Automatic cleanup**: Expired shares are automatically removed every 15 minutes
+- **Automatic cleanup**: Expired shares are automatically removed every 30 minutes
 - **Configurable**: Can be enabled/disabled via environment variables
 
 ```typescript
 // Example of a scheduled task implementation
 export default class CleanExpiredShares implements Task {
-  public schedule = '*/15 * * * *'; // Run every 15 minutes
-  
+  public schedule = '*/30 * * * *' // Run every 30 minutes
+
   public async handle(): Promise<void> {
     // Find and delete expired shares
-    const now = DateTime.now().toSQL();
-    const expiredShares = await SecretShare.query().where('expires_at', '<', now);
+    const now = DateTime.now().toSQL()
+    const expiredShares = await SecretShare.query().where('expires_at', '<', now)
     // Delete shares...
   }
 }
@@ -119,17 +127,20 @@ export default class CleanExpiredShares implements Task {
 ## 📦 Installation
 
 1. Clone the repository:
+
 ```bash
 git clone https://github.com/username/OTI.git
 cd OTI
 ```
 
 2. Install dependencies:
+
 ```bash
 npm install
 ```
 
 3. Configure the `.env` file:
+
 ```
 cp .env.example .env
 # To enable the scheduler, set START_SCHEDULER=true
@@ -140,11 +151,13 @@ cp .env.example .env
 ```
 
 4. Create the database:
+
 ```bash
 node ace migration:run
 ```
 
 5. Start the development server:
+
 ```bash
 npm run dev
 ```
