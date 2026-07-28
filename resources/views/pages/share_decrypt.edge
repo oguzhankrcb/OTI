@@ -3,11 +3,11 @@
   @slot('headerTitle')
     Decrypt Secure Information
   @endslot
-
+  
   @slot('headerSubtitle')
     Enter your private key to decrypt the shared content.
   @endslot
-
+  
   @slot('content')
 
     <!-- Main Content -->
@@ -21,6 +21,21 @@
 
         <!-- Hidden input for private key - will be populated from URL hash -->
         <input type="hidden" id="privateKey" name="privateKey" />
+
+        <!-- One-time view warning + self-destruct countdown -->
+        <div
+          class="mb-6 p-4 bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-lg shadow-sm"
+        >
+          <p class="text-sm text-amber-800 font-medium">
+            This message can be viewed only once.
+          </p>
+          <p class="text-sm text-amber-700 mt-1">
+            Decrypting permanently destroys the encrypted copy on the server — make sure you are ready before continuing.
+          </p>
+          <p class="text-sm text-amber-800 mt-2 font-medium">
+            Self-destructs in: <span id="countdown" class="font-mono">calculating…</span>
+          </p>
+        </div>
 
         @if(hasPassword)
           <!-- Password Input (shown only if password protection is enabled) -->
@@ -55,7 +70,7 @@
             </div>
           </div>
         @endif
-
+        
         <!-- Submit Button -->
         <div class="flex justify-center">
           <button
@@ -104,6 +119,30 @@
         >
           Decrypted Message
         </h3>
+
+        <!-- Shared file info + download (shown only for file shares) -->
+        <div
+          id="file-info"
+          class="hidden mb-3 flex items-center justify-between p-3 bg-indigo-50 border border-indigo-200 rounded-lg"
+        >
+          <div class="flex items-center gap-2 text-sm text-indigo-800 font-medium">
+            <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <span id="shared-file-name"></span>
+          </div>
+          <button
+            id="download-file"
+            class="text-sm px-3 py-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-md transition-all duration-300 shadow-sm"
+          >
+            Download
+          </button>
+        </div>
         <div class="relative">
           <div
             class="p-4 bg-gradient-to-br from-white to-indigo-50/70 rounded-lg border border-indigo-200 whitespace-pre-wrap break-words font-mono text-sm shadow-inner"
@@ -171,7 +210,7 @@
     </div>
 
   @endslot
-
+  
   @slot('scripts')
     <script>
       const showAlert = (message, type) => {
@@ -184,16 +223,40 @@
           setTimeout(() => alertDiv.remove(), 500);
         }, 3e3);
       };
-
+      // ---- Self-destruct countdown ----
+      
+      const EXPIRES_AT = "{{ expiresAt }}";
+      
+      function updateCountdown() {
+        const el = document.getElementById("countdown");
+        if (!el) return;
+        const remaining = new Date(EXPIRES_AT).getTime() - Date.now();
+        if (remaining <= 0) {
+          el.textContent = "expired";
+          const btn = document.getElementById("decrypt-btn");
+          btn.disabled = true;
+          btn.classList.add("opacity-50", "cursor-not-allowed");
+          showAlert("This message has expired and can no longer be viewed.", "error");
+          return;
+        }
+        const totalSeconds = Math.floor(remaining / 1e3);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor(totalSeconds % 3600 / 60);
+        const seconds = totalSeconds % 60;
+        el.textContent = (hours > 0 ? hours + "h " : "") + minutes + "m " + seconds + "s";
+      }
+      
+      setInterval(updateCountdown, 1e3);
+      
       document.addEventListener("DOMContentLoaded", function() {
+        updateCountdown();
+        // Capture the private key from the URL fragment, but never auto-decrypt:
+        // viewing is destructive, so it always requires an explicit click.
         if (window.location.hash && window.location.hash.length > 1) {
           const privateKeyFromUrl = window.location.hash.substring(1);
           if (privateKeyFromUrl) {
             const privateKeyField = document.getElementById("privateKey");
             privateKeyField.value = privateKeyFromUrl;
-            setTimeout(() => {
-              decryptContent(privateKeyFromUrl);
-            }, 500);
             history.replaceState(null, document.title, window.location.pathname + window.location.search);
           }
         } else {
@@ -202,19 +265,19 @@
           const errorDiv = document.createElement("div");
           errorDiv.className = "p-4 bg-red-50 border border-red-200 rounded-lg mt-4";
           errorDiv.innerHTML = `
-              <p class="text-sm text-red-800">
-                <span class="font-medium">Missing Decryption Key:</span> The URL does not contain the required private key.
-              </p>
-              <ul class="text-sm text-red-700 list-disc pl-5 mt-2 space-y-1">
-                <li>Make sure you are using the complete URL that was shared with you.</li>
-                <li>The URL should include a fragment (part after the # symbol) containing the private key.</li>
-                <li>Contact the person who shared this link if you need assistance.</li>
-              </ul>
-            `;
+                          <p class="text-sm text-red-800">
+                            <span class="font-medium">Missing Decryption Key:</span> The URL does not contain the required private key.
+                          </p>
+                          <ul class="text-sm text-red-700 list-disc pl-5 mt-2 space-y-1">
+                            <li>Make sure you are using the complete URL that was shared with you.</li>
+                            <li>The URL should include a fragment (part after the # symbol) containing the private key.</li>
+                            <li>Contact the person who shared this link if you need assistance.</li>
+                          </ul>
+                        `;
           form.appendChild(errorDiv);
         }
       });
-
+      
       async function decryptContent(privateKey, password = "") {
         const accessId = document.getElementById("accessId").value;
         const passwordElement = document.getElementById("password");
@@ -228,13 +291,10 @@
           showAlert("No private key found. Make sure the URL includes the decryption key.", "error");
           return false;
         }
-
         const loadingEl = document.getElementById("loading");
         loadingEl.classList.remove("hidden");
-
         try {
           const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
-
           const response = await fetch(`/share/${accessId}`, {
             method: "POST",
             headers: {
@@ -246,21 +306,35 @@
               password: password
             })
           });
-
           const data = await response.json();
-
           if (data.success) {
             try {
-              const decryptedText = Encryption.decrypt(data.encryptedText, privateKey);
-
-              if (decryptedText === null) {
-                throw new Error('Decryption failed');
+              const content = await Encryption.decrypt(data.encryptedText, privateKey);
+              if (content === null) {
+                throw new Error("Decryption failed");
               }
-
               const contentEl = document.getElementById("decrypted-content");
               contentEl.classList.remove("hidden");
-              document.getElementById("message-content").textContent = decryptedText;
+              document.getElementById("message-content").textContent = content.c;
               document.getElementById("decryptForm").classList.add("hidden");
+              // File shares: show the file name and offer a safe client-side download
+              if (content.t === "file" && content.n) {
+                document.getElementById("shared-file-name").textContent = content.n;
+                document.getElementById("file-info").classList.remove("hidden");
+                document.getElementById("download-file").addEventListener("click", function() {
+                  const blob = new Blob([ content.c ], {
+                    type: "text/plain;charset=utf-8"
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = content.n;
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  URL.revokeObjectURL(url);
+                });
+              }
               contentEl.scrollIntoView({
                 behavior: "smooth"
               });
@@ -282,13 +356,13 @@
           loadingEl.classList.add("hidden");
         }
       }
-
+      
       document.getElementById("decryptForm").addEventListener("submit", async function(e) {
         e.preventDefault();
         const privateKey = document.getElementById("privateKey").value;
         await decryptContent(privateKey);
       });
-
+      
       document.addEventListener("click", function(e) {
         if (e.target.closest("#copy-message")) {
           const messageContent = document.getElementById("message-content").textContent;
@@ -300,7 +374,7 @@
           });
         }
       });
-
+      
       function showCopyFeedback(message, type) {
         const existingFeedback = document.getElementById("copy-feedback");
         if (existingFeedback) {
@@ -318,5 +392,5 @@
       }
     </script>
   @endslot
-
+  
 @end
