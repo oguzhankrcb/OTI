@@ -29,10 +29,12 @@ export class Scheduler {
   }
 
   /**
-   * Register a task with the scheduler
+   * Register a task with the scheduler.
+   * Tasks are created unstarted (node-cron v4 createTask) and run only
+   * after start() is called.
    */
   public register(task: Task): void {
-    const cronJob = cron.schedule(
+    const cronJob = cron.createTask(
       task.schedule,
       async () => {
         try {
@@ -43,9 +45,7 @@ export class Scheduler {
           logger.error(`Error running scheduled task ${task.name}: ${error}`)
         }
       },
-      {
-        scheduled: false,
-      }
+      { name: task.name }
     )
 
     this.tasks.set(task.name, { task, cronJob })
