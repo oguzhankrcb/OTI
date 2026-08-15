@@ -1,129 +1,87 @@
-@layouts.app(title="Burn Receipt")
+@layouts.app((title = 'Burn Receipt · OTI'))
   @slot('headerTitle')
-    Burn Receipt
-  @endslot
-  
+    Read
+    <span class="oti-title-highlight">status.</span>
+  @end
   @slot('headerSubtitle')
-    Track whether your shared secret has been read — the content itself is never exposed here.
-  @endslot
-  
+    A burn receipt reveals only whether the encrypted message was opened. It never exposes the message itself.
+  @end
   @slot('content')
-    <div class="w-full max-w-2xl mx-auto">
-      <div
-        class="bg-white/90 backdrop-blur-sm p-6 md:p-8 rounded-2xl shadow-lg border border-purple-200 text-center"
+    @if(status === 'waiting')
+      <section class="oti-panel oti-status-card oti-status-card--waiting">
+        <div class="oti-status-icon oti-status-icon--waiting" aria-hidden="true">◷</div>
+        <div class="oti-panel-kicker">RECEIPT / WAITING</div>
+        <h2>Not read yet</h2>
+        <p>
+          The link has not been opened. Your encrypted message is still waiting for its recipient.
+        </p>
+        @if(expiresAt)
+          <span class="oti-status-countdown">
+            Self-destructs in:
+            <span id="countdown" data-expires-at="{{ expiresAt }}">calculating…</span>
+          </span>
+        @end
+      </section>
+    @elseif(status === 'viewed')
+      <section class="oti-panel oti-status-card oti-status-card--viewed">
+        <div class="oti-status-icon oti-status-icon--viewed" aria-hidden="true">✓</div>
+        <div class="oti-panel-kicker">RECEIPT / COMPLETE</div>
+        <h2>Read</h2>
+        <p>
+          The recipient viewed this message{{ viewedAt ? ` on ${viewedAt}` : '' }}. The encrypted copy was permanently destroyed at that moment.
+        </p>
+      </section>
+    @elseif(status === 'expired')
+      <section class="oti-panel oti-status-card oti-status-card--expired">
+        <div class="oti-status-icon oti-status-icon--expired" aria-hidden="true">◷</div>
+        <div class="oti-panel-kicker">RECEIPT / EXPIRED</div>
+        <h2>Expired unread</h2>
+        <p>The message reached its time limit and was destroyed without being read.</p>
+      </section>
+    @else
+      <section class="oti-panel oti-status-card oti-status-card--missing">
+        <div class="oti-status-icon oti-status-icon--missing" aria-hidden="true">×</div>
+        <div class="oti-panel-kicker">RECEIPT / NOT FOUND</div>
+        <h2>Receipt not found</h2>
+        <p>
+          This receipt no longer exists. The message was destroyed after expiry, or the link is invalid.
+        </p>
+      </section>
+    @end
+
+    <div class="oti-actions">
+      <button
+        type="button"
+        onclick="window.location.reload()"
+        class="oti-action-button oti-action-button--primary"
       >
-        @if(status === 'waiting')
-          <div class="flex flex-col items-center gap-3">
-            <div class="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center">
-              <svg class="w-8 h-8 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <h2 class="text-xl font-semibold text-amber-700">
-              Not read yet
-            </h2>
-            <p class="text-sm text-indigo-900/70">
-              The link has not been opened. The message is still waiting for the recipient.
-            </p>
-            @if(expiresAt)
-              <p class="text-sm text-amber-800 font-medium">
-                Self-destructs in: <span id="countdown" class="font-mono" data-expires-at="{{ expiresAt }}">calculating…</span>
-              </p>
-            @endif
-          </div>
-        @elseif(status === 'viewed')
-          <div class="flex flex-col items-center gap-3">
-            <div class="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center">
-              <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h2 class="text-xl font-semibold text-green-700">
-              Read
-            </h2>
-            <p class="text-sm text-indigo-900/70">
-              The recipient viewed this message{{ viewedAt ? ` on ${viewedAt}` : '' }}. The encrypted copy was permanently destroyed at that moment.
-            </p>
-          </div>
-        @elseif(status === 'expired')
-          <div class="flex flex-col items-center gap-3">
-            <div class="w-14 h-14 rounded-full bg-gray-200 flex items-center justify-center">
-              <svg class="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <h2 class="text-xl font-semibold text-gray-600">
-              Expired unread
-            </h2>
-            <p class="text-sm text-indigo-900/70">
-              The message reached its time limit and was destroyed without being read.
-            </p>
-          </div>
-        @else
-          <div class="flex flex-col items-center gap-3">
-            <div class="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
-              <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </div>
-            <h2 class="text-xl font-semibold text-red-600">
-              Receipt not found
-            </h2>
-            <p class="text-sm text-indigo-900/70">
-              This receipt no longer exists. The message was destroyed after its expiry time, or the link is invalid.
-            </p>
-          </div>
-        @endif
-        
-        <div class="flex justify-center gap-3 mt-6">
-          <button
-            onclick="window.location.reload()"
-            class="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium rounded-lg transition-all duration-300 shadow-md hover:shadow-lg text-sm"
-          >
-            Refresh Status
-          </button>
-          <a
-            href="/share"
-            class="px-6 py-2 bg-white border-2 border-indigo-200 text-indigo-700 font-medium rounded-lg transition-all duration-300 hover:border-indigo-400 text-sm"
-          >
-            New Share
-          </a>
-        </div>
-      </div>
+        Refresh status
+      </button>
+      <a href="/share" class="oti-action-button oti-action-button--secondary">New share</a>
     </div>
-  @endslot
-  
+  @end
   @slot('scripts')
     <script>
-      const countdownEl = document.getElementById("countdown");
-      
+      const countdownEl = document.getElementById('countdown');
+
       if (countdownEl) {
         const updateCountdown = () => {
           const remaining = new Date(countdownEl.dataset.expiresAt).getTime() - Date.now();
           if (remaining <= 0) {
-            countdownEl.textContent = "expired — refreshing…";
+            countdownEl.textContent = 'expired · refreshing…';
             setTimeout(() => window.location.reload(), 1500);
             return;
           }
           const totalSeconds = Math.floor(remaining / 1e3);
           const hours = Math.floor(totalSeconds / 3600);
-          const minutes = Math.floor(totalSeconds % 3600 / 60);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
           const seconds = totalSeconds % 60;
-          countdownEl.textContent = (hours > 0 ? hours + "h " : "") + minutes + "m " + seconds + "s";
+          countdownEl.textContent =
+            (hours > 0 ? hours + 'h ' : '') + minutes + 'm ' + seconds + 's';
         };
         updateCountdown();
         setInterval(updateCountdown, 1e3);
       }
     </script>
-  @endslot
+  @end
 @end

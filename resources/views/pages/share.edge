@@ -1,393 +1,319 @@
-@layouts.app(title="One-Time Information Sharing")
+@layouts.app((title = 'Share a Secret · OTI'))
   @slot('headerTitle')
-    <div class="flex flex-col items-center justify-center mb-4">
-      One-Time Information Sharing
-    </div>
-  @endslot
-  
+    Share it
+    <span class="oti-title-highlight">once.</span>
+  @end
   @slot('headerSubtitle')
-    Share sensitive information securely with a link that can only be viewed once.
-  @endslot
-  
+    A private note should not become permanent history. Encrypt it here, send one link, and let the message disappear after it is read.
+  @end
   @slot('content')
-    <div class="w-full max-w-2xl mx-auto">
-      <form
-        id="shareForm"
-        class="bg-white/90 backdrop-blur-sm p-6 md:p-8 rounded-2xl shadow-lg border border-purple-200 hover:border-purple-300 transition-all duration-300 transform hover:shadow-xl hover:scale-[1.01]"
-      >
-        <!-- Textarea -->
-        <div class="mb-6">
-          <label for="content" class="block text-sm font-medium text-indigo-700 mb-2">Your Information</label>
-          <textarea
-            id="content"
-            name="content"
-            rows="8"
-            class="w-full p-4 bg-white border-2 border-purple-200 rounded-xl focus:ring-2 focus:ring-indigo-400 focus:border-indigo-500 focus:outline-none transition-all duration-200 resize-none placeholder-purple-300 shadow-inner"
-            placeholder="Enter the information you want to share securely..."
-            required
-          ></textarea>
-        </div>
+    <form id="shareForm" class="oti-panel oti-panel--main">
+      <div class="oti-form-intro">
+        <div class="oti-panel-kicker">01 / Compose a secret</div>
+        <h2>Put the message in a secure envelope.</h2>
+        <p>Encryption starts in this browser. OTI receives ciphertext, never the readable note.</p>
+      </div>
 
-        <!-- File upload (.txt only, encrypted in your browser) -->
-        <div class="mb-6">
-          <label class="block text-sm font-medium text-indigo-700 mb-2">Or share a .txt file</label>
-          <input type="file" id="secret-file" accept=".txt,text/plain" class="hidden" />
-          <button
-            type="button"
-            id="file-picker"
-            class="w-full p-4 border-2 border-dashed border-purple-300 rounded-xl text-purple-600 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/50 transition-all duration-200 flex items-center justify-center gap-2"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-              />
-            </svg>
-            Choose a .txt file (max 100 KB)
-          </button>
-          <div
-            id="selected-file"
-            class="hidden mt-2 flex items-center justify-between p-3 bg-indigo-50 border border-indigo-200 rounded-lg"
-          >
-            <div class="flex items-center gap-2 text-sm text-indigo-800 font-medium">
-              <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
+      <div class="oti-field">
+        <label class="oti-label" for="content">
+          <span>Your message</span>
+          <span class="oti-label-meta">Private by default</span>
+        </label>
+        <textarea
+          id="content"
+          name="content"
+          class="oti-textarea"
+          rows="8"
+          placeholder="Paste a password, handoff note, or anything that should not live forever..."
+          required
+        ></textarea>
+      </div>
+
+      <div class="oti-field">
+        <div class="oti-divider"><span>OR ATTACH A FILE</span></div>
+        <label class="oti-label" for="file-picker">
+          <span>Share a text file</span>
+          <span class="oti-label-meta">Validated locally</span>
+        </label>
+        <input type="file" id="secret-file" accept=".txt,text/plain" class="hidden" />
+        <button type="button" id="file-picker" class="oti-upload">
+          <span class="oti-upload-icon" aria-hidden="true">↥</span>
+          <span class="oti-upload-copy">
+            <strong>Choose a .txt file</strong>
+            <small>It is read, checked, and encrypted before upload.</small>
+          </span>
+          <span class="oti-upload-meta">100 KB max</span>
+        </button>
+
+        <div id="selected-file" class="oti-selected-file hidden">
+          <div class="oti-selected-file__name">
+            <span class="oti-file-icon" aria-hidden="true">TXT</span>
+            <span class="oti-selected-file__copy">
               <span id="selected-file-name"></span>
-            </div>
-            <button type="button" id="remove-file" class="text-sm text-red-500 hover:text-red-700 font-medium">
-              Remove
-            </button>
+              <small>Ready to encrypt locally</small>
+            </span>
           </div>
-          <p class="text-xs text-purple-400 mt-1">
-            Files are validated and encrypted entirely in your browser — the server never sees the raw file.
-          </p>
+          <button type="button" id="remove-file" class="oti-text-button">Remove</button>
+        </div>
+        <p class="oti-help">
+          The raw file never reaches the server. Only its encrypted envelope is stored.
+        </p>
+      </div>
+
+      <div class="oti-field-row">
+        <div class="oti-field">
+          <label class="oti-label" for="expiration">
+            <span>Expires after</span>
+            <span class="oti-label-meta">TTL</span>
+          </label>
+          <select id="expiration" name="expiration" class="oti-control">
+            <option value="5m">5 minutes</option>
+            <option value="1h" selected>1 hour</option>
+            <option value="1d">1 day</option>
+            <option value="7d">7 days</option>
+          </select>
         </div>
 
-        <!-- Options -->
-        <div class="mb-6 flex flex-col sm:flex-row gap-4">
-          <div class="flex-1">
-            <label for="expiration" class="block text-sm font-medium text-indigo-700 mb-2">Expires After</label>
-            <select
-              id="expiration"
-              name="expiration"
-              class="w-full p-3 bg-white border-2 border-purple-200 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-500 focus:outline-none transition-all duration-200 shadow-inner"
-            >
-              <option value="5m">
-                5 minutes
-              </option>
-              <option value="1h" selected>
-                1 hour
-              </option>
-              <option value="1d">
-                1 day
-              </option>
-              <option value="7d">
-                7 days
-              </option>
-            </select>
-          </div>
-          <div class="flex-1">
-            <label for="password" class="block text-sm font-medium text-indigo-700 mb-2">Optional Password</label>
+        <div class="oti-field">
+          <label class="oti-label" for="password">
+            <span>Optional password</span>
+            <span class="oti-label-meta">Extra layer</span>
+          </label>
+          <div class="oti-input-wrap">
             <input
               type="password"
               id="password"
               name="password"
-              class="w-full p-3 bg-white border-2 border-purple-200 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-500 focus:outline-none transition-all duration-200 placeholder-purple-300 shadow-inner"
-              placeholder="Add extra protection"
+              class="oti-control"
+              placeholder="Add a second lock"
             />
+            <span class="oti-input-suffix" aria-hidden="true">•••</span>
           </div>
         </div>
+      </div>
 
-        <!-- Submit Button -->
-        <div class="flex justify-center">
-          <button
-            type="submit"
-            id="generate-link"
-            class="px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium rounded-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-400 flex items-center gap-2 shadow-md hover:shadow-lg"
-          >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-              />
-
-            </svg>
-            Get One-Time Link
-      </button>
+      <div class="oti-form-footer">
+        <div class="oti-local-note">
+          <span class="oti-pulse-dot" aria-hidden="true"></span>
+          <span>No account · no plaintext</span>
         </div>
+        <button type="submit" id="generate-link" class="oti-primary-button">
+          <span>Generate secure link</span>
+          <span class="oti-button-arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
 
-        <!-- Loading indicator (hidden by default) -->
-        <div id="loading" class="text-center mt-4 hidden">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500">
-          </div>
-          <p class="text-indigo-700 mt-2 font-medium">
-            Creating your secure link...
-          </p>
-        </div>
-      </form>
+      <div id="loading" class="oti-loading hidden" role="status" aria-live="polite">
+        <span class="oti-spinner" aria-hidden="true"></span>
+        <span>Encrypting on this device...</span>
+      </div>
+    </form>
 
-      <!-- Result (Hidden by default) -->
-      <div
-        id="result"
-        class="mt-6 bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-indigo-200 hidden transform transition-all duration-500 ease-in-out hover:shadow-xl"
-      >
-        <h3
-          class="text-lg font-semibold text-transparent bg-clip-text bg-gradient-to-r from-indigo-700 to-purple-700 mb-3"
-        >
-          Your Complete One-Time Link
-        </h3>
-        <p class="text-sm text-indigo-900/70 mb-2">
-          This link already includes the private key - just share it as is!
+    <section id="result" class="oti-panel oti-result hidden" aria-live="polite">
+      <div class="oti-result-header">
+        <div class="oti-panel-kicker">02 / Link ready</div>
+        <h2>Hand it over safely.</h2>
+        <p>
+          The complete link includes the private key in its fragment. OTI never receives that part.
         </p>
-        <div class="flex mb-4">
-          <input
-            type="text"
-            id="share-link"
-            class="flex-1 p-3 bg-gradient-to-br from-white to-indigo-50/70 border-2 border-indigo-200 rounded-l-lg focus:outline-none shadow-inner"
-            readonly
-          />
-          <button
-            id="copy-link"
-            class="px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-r-lg transition-all duration-300 shadow-md hover:shadow-lg"
-          >
-            Copy
-      </button>
+      </div>
+
+      <div class="oti-result-body">
+        <div>
+          <label class="oti-copy-label" for="share-link">Share link</label>
+          <div class="oti-copy-row">
+            <input
+              type="text"
+              id="share-link"
+              class="oti-copy-input"
+              readonly
+              aria-label="Generated secure share link"
+            />
+            <button type="button" id="copy-link" class="oti-copy-button">Copy</button>
+          </div>
         </div>
 
-        <!-- QR code for mobile sharing -->
-        <div id="qr-container" class="hidden flex flex-col items-center mb-4">
-          <img
-            id="qr-code"
-            alt="QR code of your one-time link"
-            class="rounded-lg border border-indigo-200 shadow-sm"
-          />
-          <p class="text-xs text-indigo-900/60 mt-2">
-            Scan to open the link on another device
-          </p>
+        <div id="qr-container" class="oti-qr hidden">
+          <div class="oti-qr-frame">
+            <img id="qr-code" alt="QR code for the secure share link" />
+          </div>
+          <div class="oti-qr-copy">
+            <strong>Take it to another screen.</strong>
+            <p>Scan the code to open the one-time link on a different device.</p>
+          </div>
         </div>
 
-        <!-- Burn receipt link -->
-        <div
-          class="mb-4 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg"
-        >
-          <p class="text-sm text-indigo-800 font-medium mb-1">
-            Burn Receipt Link
-          </p>
-          <p class="text-xs text-indigo-900/70 mb-2">
-            Keep this second link for yourself: it tells you when the recipient has read the message — without revealing its content.
-          </p>
-          <div class="flex">
+        <div class="oti-receipt">
+          <strong>Keep your burn receipt</strong>
+          <p>It tells you when the message was opened without revealing what it contained.</p>
+          <div class="oti-copy-row">
             <input
               type="text"
               id="receipt-link"
-              class="flex-1 p-2 text-sm bg-white border-2 border-indigo-200 rounded-l-lg focus:outline-none shadow-inner"
+              class="oti-copy-input"
               readonly
+              aria-label="Burn receipt link"
             />
-            <button
-              id="copy-receipt"
-              class="px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm rounded-r-lg transition-all duration-300 shadow-md hover:shadow-lg"
-            >
-              Copy
-        </button>
+            <button type="button" id="copy-receipt" class="oti-copy-button">Copy</button>
           </div>
         </div>
 
-        <div
-          class="mt-4 p-4 bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-lg shadow-sm"
-        >
-          <p
-            class="text-sm text-amber-800 font-medium bg-amber-100/50 px-2 py-1 rounded-md inline-block mb-2"
-          >
-            Important
-        Security Information
-          </p>
-          <ul class="text-sm text-amber-700 list-disc pl-5 mt-2 space-y-1">
-            <li>
-              This link will only work once and will expire after the selected time period.
-            </li>
-            <li>
-              The private key is embedded in the URL fragment (after the # symbol) and is not sent to our servers.
-            </li>
-            <li>
-              Just share the complete link - the recipient will automatically be able to decrypt the message.
-            </li>
+        <div class="oti-security">
+          <div class="oti-security-heading">
+            <span class="oti-security-icon" aria-hidden="true">!</span>
+            <span>Remember before you share</span>
+          </div>
+          <ul>
+            <li>The link works once and expires after the selected time.</li>
+            <li>The private key lives after the <code>#</code> and is never sent to OTI.</li>
+            <li>Send the complete link through a channel you trust.</li>
           </ul>
         </div>
       </div>
-    </div>
-  @endslot
-  
+    </section>
+  @end
   @slot('scripts')
     <script>
       function togglePrivateKey() {
-        const container = document.getElementById("private-key-container");
-        const toggle = document.getElementById("private-key-toggle");
-        if (container.classList.contains("hidden")) {
-          container.classList.remove("hidden");
-          toggle.style.transform = "rotate(90deg)";
+        const container = document.getElementById('private-key-container');
+        const toggle = document.getElementById('private-key-toggle');
+        if (!container || !toggle) return;
+        if (container.classList.contains('hidden')) {
+          container.classList.remove('hidden');
+          toggle.style.transform = 'rotate(90deg)';
         } else {
-          container.classList.add("hidden");
-          toggle.style.transform = "rotate(0deg)";
+          container.classList.add('hidden');
+          toggle.style.transform = 'rotate(0deg)';
         }
       }
-      
+
       const showAlert = (message, type) => {
-        const alertDiv = document.createElement("div");
-        alertDiv.className = `fixed top-4 right-4 p-4 rounded-lg ${type === "error" ? "bg-red-500" : "bg-green-500"} text-white shadow-lg z-50`;
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `oti-toast ${type === 'error' ? 'oti-toast--error' : 'oti-toast--success'}`;
         alertDiv.textContent = message;
         document.body.appendChild(alertDiv);
         setTimeout(() => {
-          alertDiv.classList.add("opacity-0", "transition-opacity", "duration-500");
-          setTimeout(() => alertDiv.remove(), 500);
+          alertDiv.classList.add('is-leaving');
+          setTimeout(() => alertDiv.remove(), 350);
         }, 3e3);
       };
-      // ---- File selection state ----
-      
-      let selectedFile = null; // { name, content } after sanitization
-      
-      const fileInput = document.getElementById("secret-file");
-      
-      const contentTextarea = document.getElementById("content");
-      
-      document.getElementById("file-picker").addEventListener("click", function() {
+
+      let selectedFile = null;
+      const fileInput = document.getElementById('secret-file');
+      const contentTextarea = document.getElementById('content');
+
+      document.getElementById('file-picker').addEventListener('click', function () {
         fileInput.click();
       });
-      
-      fileInput.addEventListener("change", async function() {
+
+      fileInput.addEventListener('change', async function () {
         const file = this.files && this.files[0];
         if (!file) return;
         try {
           selectedFile = await FileSanitizer.validateAndRead(file);
-          document.getElementById("selected-file-name").textContent = selectedFile.name + " (" + (file.size / 1024).toFixed(1) + " KB)";
-          document.getElementById("selected-file").classList.remove("hidden");
+          document.getElementById('selected-file-name').textContent =
+            selectedFile.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+          document.getElementById('selected-file').classList.remove('hidden');
           contentTextarea.disabled = true;
-          contentTextarea.classList.add("opacity-50");
-          showAlert("File ready: " + selectedFile.name, "success");
+          contentTextarea.classList.add('opacity-50');
+          showAlert('File ready: ' + selectedFile.name, 'success');
         } catch (error) {
           selectedFile = null;
-          this.value = "";
-          showAlert(error.message, "error");
+          this.value = '';
+          showAlert(error.message, 'error');
         }
       });
-      
-      document.getElementById("remove-file").addEventListener("click", function() {
+
+      document.getElementById('remove-file').addEventListener('click', function () {
         selectedFile = null;
-        fileInput.value = "";
-        document.getElementById("selected-file").classList.add("hidden");
+        fileInput.value = '';
+        document.getElementById('selected-file').classList.add('hidden');
         contentTextarea.disabled = false;
-        contentTextarea.classList.remove("opacity-50");
+        contentTextarea.classList.remove('opacity-50');
       });
-      
-      document.getElementById("shareForm").addEventListener("submit", async function(e) {
+
+      document.getElementById('shareForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        const expiration = document.getElementById("expiration").value;
-        const password = document.getElementById("password").value;
-        // Build the content envelope (text or sanitized file)
+        const expiration = document.getElementById('expiration').value;
+        const password = document.getElementById('password').value;
         let content;
+
         if (selectedFile) {
-          content = {
-            t: "file",
-            n: selectedFile.name,
-            c: selectedFile.content
-          };
+          content = { t: 'file', n: selectedFile.name, c: selectedFile.content };
         } else {
           const text = contentTextarea.value;
           if (!text.trim()) {
-            showAlert("Please enter the information you want to share", "error");
+            showAlert('Please enter the information you want to share', 'error');
             return;
           }
-          content = {
-            t: "text",
-            n: null,
-            c: text
-          };
+          content = { t: 'text', n: null, c: text };
         }
-        const loadingEl = document.getElementById("loading");
-        loadingEl.classList.remove("hidden");
+
+        const loadingEl = document.getElementById('loading');
+        loadingEl.classList.remove('hidden');
+
         try {
-          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
+          const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content');
           const keys = await Encryption.generateKeys();
           const encryptedText = await Encryption.encrypt(content, keys.publicKey);
           const compressedPrivateKey = Encryption.compressPrivateKey(keys.privateKey);
-          const response = await fetch("/share", {
-            method: "POST",
+          const response = await fetch('/share', {
+            method: 'POST',
             headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-              "X-CSRF-TOKEN": csrfToken || ""
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              'X-CSRF-TOKEN': csrfToken || '',
             },
-            body: JSON.stringify({
-              encryptedText: encryptedText,
-              expiration: expiration,
-              password: password
-            })
+            body: JSON.stringify({ encryptedText, expiration, password }),
           });
           const data = await response.json();
+
           if (data.success) {
-            const resultContainer = document.getElementById("result");
-            resultContainer.classList.remove("hidden");
+            const resultContainer = document.getElementById('result');
+            resultContainer.classList.remove('hidden');
             const shareUrl = `/share/${data.accessId}#${compressedPrivateKey}`;
             const fullShareUrl = window.location.origin + shareUrl;
-            document.getElementById("share-link").value = fullShareUrl;
-            // Burn receipt link
-            document.getElementById("receipt-link").value = window.location.origin + `/receipt/${data.receiptId}`;
-            // QR code of the full share URL
+            document.getElementById('share-link').value = fullShareUrl;
+            document.getElementById('receipt-link').value =
+              window.location.origin + `/receipt/${data.receiptId}`;
+
             try {
-              const qrDataUrl = await QRCode.toDataURL(fullShareUrl, {
-                width: 200,
-                margin: 1
-              });
-              document.getElementById("qr-code").src = qrDataUrl;
-              document.getElementById("qr-container").classList.remove("hidden");
+              const qrDataUrl = await QRCode.toDataURL(fullShareUrl, { width: 200, margin: 1 });
+              document.getElementById('qr-code').src = qrDataUrl;
+              document.getElementById('qr-container').classList.remove('hidden');
             } catch (qrError) {
-              console.error("QR generation failed:", qrError);
+              console.error('QR generation failed:', qrError);
             }
-            resultContainer.scrollIntoView({
-              behavior: "smooth"
-            });
-            showAlert("Your secure share has been created successfully!", "success");
+
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+            showAlert('Your secure share has been created successfully!', 'success');
           } else {
-            showAlert("Error: " + (data.message || "Failed to create share"), "error");
+            showAlert('Error: ' + (data.message || 'Failed to create share'), 'error');
           }
         } catch (error) {
-          console.error("Error creating share:", error);
-          showAlert("An unexpected error occurred. Please try again.", "error");
+          console.error('Error creating share:', error);
+          showAlert('An unexpected error occurred. Please try again.', 'error');
         } finally {
-          loadingEl.classList.add("hidden");
+          loadingEl.classList.add('hidden');
         }
       });
-      
+
       const bindCopyButton = (buttonId, inputId) => {
-        document.getElementById(buttonId).addEventListener("click", function() {
+        document.getElementById(buttonId).addEventListener('click', function () {
           const input = document.getElementById(inputId);
           input.select();
-          document.execCommand("copy");
-          this.textContent = "Copied!";
+          document.execCommand('copy');
+          this.textContent = 'Copied!';
           setTimeout(() => {
-            this.textContent = "Copy";
+            this.textContent = 'Copy';
           }, 2e3);
         });
       };
-      
-      bindCopyButton("copy-link", "share-link");
-      
-      bindCopyButton("copy-receipt", "receipt-link");
+
+      bindCopyButton('copy-link', 'share-link');
+      bindCopyButton('copy-receipt', 'receipt-link');
     </script>
-  @endslot
+  @end
 @end

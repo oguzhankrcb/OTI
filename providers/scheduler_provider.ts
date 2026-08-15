@@ -1,4 +1,4 @@
-import { ApplicationService } from '@adonisjs/core/types'
+import type { ApplicationService } from '@adonisjs/core/types'
 import { registerScheduledTasks } from '#services/scheduler/index'
 
 export default class SchedulerProvider {

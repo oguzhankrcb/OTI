@@ -12,7 +12,7 @@ import { throttle } from '#start/limiter'
 const SharesController = () => import('#controllers/shares_controller')
 
 // Home route - redirects to the share page
-router.on('/').redirect('/share')
+router.on('/').redirectToPath('/share')
 
 router
   .group(() => {
