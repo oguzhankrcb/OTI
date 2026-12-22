@@ -1,0 +1,13 @@
+# Keep host dependencies, history and local secrets out of the build context.
+# .env.production is needed by the Dockerfile and must stay available.
+node_modules
+build
+tmp
+logs
+.git
+.idea
+.vscode
+.DS_Store
+.env
+.env.local
+.env.*.local
