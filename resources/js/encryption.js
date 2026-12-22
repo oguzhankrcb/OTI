@@ -1,5 +1,5 @@
 import { JSEncrypt } from 'jsencrypt'
-import pako from 'pako'
+import { deflate, inflate } from 'pako'
 
 /**
  * Convert an ArrayBuffer to a base64 string
@@ -130,7 +130,7 @@ export class Encryption {
     const encoder = new TextEncoder()
     const data = encoder.encode(privateKey)
 
-    const compressed = pako.deflate(data)
+    const compressed = deflate(data)
 
     let base64 = btoa(String.fromCharCode.apply(null, compressed))
 
@@ -157,7 +157,7 @@ export class Encryption {
         bytes[i] = binaryStr.charCodeAt(i)
       }
 
-      const decompressed = pako.inflate(bytes)
+      const decompressed = inflate(bytes)
 
       return new TextDecoder().decode(decompressed)
     } catch (e) {

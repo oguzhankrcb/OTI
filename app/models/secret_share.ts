@@ -71,18 +71,29 @@ export default class SecretShare extends BaseModel {
    * Destroy the ciphertext and record the view time. The row shell is kept
    * until the original expiry so the burn receipt stays meaningful; the
    * cleanup scheduler removes it afterwards.
+   *
+   * The update only matches a row nobody has viewed yet, so when several
+   * requests race for the same share the database lets exactly one win.
+   * Returns false for the losers, who must not be given the ciphertext.
    */
-  public async markAsViewed(): Promise<void> {
-    this.encryptedText = null
-    this.viewedAt = DateTime.now()
-    await this.save()
+  public async markAsViewed(): Promise<boolean> {
+    const affectedRows = await SecretShare.query()
+      .where('id', this.id)
+      .whereNull('viewedAt')
+      .update({
+        encryptedText: null,
+        viewedAt: DateTime.now().toFormat('yyyy-MM-dd HH:mm:ss'),
+      })
+
+    return Number(affectedRows) === 1
   }
 
   public verifyPassword(password: string): boolean {
     if (!this.passwordHash) return true
 
-    const inputHash = crypto.createHash('sha256').update(password).digest('hex')
-    return inputHash === this.passwordHash
+    const inputHash = crypto.createHash('sha256').update(password).digest()
+    const storedHash = Buffer.from(this.passwordHash, 'hex')
+    return inputHash.length === storedHash.length && crypto.timingSafeEqual(inputHash, storedHash)
   }
 
   private static calculateExpirationTime(expiresIn: string): DateTime {

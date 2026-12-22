@@ -121,16 +121,22 @@ export default class SharesController {
     }
 
     try {
-      const result = {
+      // Single-view: destroy the ciphertext immediately. The row shell stays
+      // until expiry so the burn receipt keeps working. Only the request that
+      // actually burned the share may return the ciphertext.
+      const burned = await share.markAsViewed()
+
+      if (!burned) {
+        return response.status(404).json({
+          success: false,
+          message: 'Share not found or expired',
+        })
+      }
+
+      return {
         success: true,
         encryptedText: share.encryptedText,
       }
-
-      // Single-view: destroy the ciphertext immediately. The row shell stays
-      // until expiry so the burn receipt keeps working.
-      await share.markAsViewed()
-
-      return result
     } catch (error) {
       logger.error('Error retrieving share:', error)
       return response.status(500).json({

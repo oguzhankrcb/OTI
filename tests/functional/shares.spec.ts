@@ -98,4 +98,20 @@ test.group('encrypted shares HTTP flow', (group) => {
     assert.isNotNull(untouched?.encryptedText)
     assert.isNull(untouched?.viewedAt)
   })
+
+  test('hands the ciphertext to only one of several simultaneous readers', async ({
+    client,
+    assert,
+  }) => {
+    const share = await SecretShare.createShare('raced ciphertext', '5m')
+
+    const responses = await Promise.all(
+      Array.from({ length: 3 }, () =>
+        client.post(`/share/${share.accessId}`).withCsrfToken().json({}).send()
+      )
+    )
+
+    const statuses = responses.map((response) => response.status()).sort()
+    assert.deepEqual(statuses, [200, 404, 404])
+  })
 })
